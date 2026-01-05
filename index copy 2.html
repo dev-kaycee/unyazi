@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UNYAZI | The Virtual Dimension</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Space+Grotesk:wght@300;400;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #050505;
+            font-family: 'Space Grotesk', sans-serif;
+            user-select: none;
+        }
+
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        /* UI Overlay - Heads Up Display (HUD) Style */
+        .hud-layer {
+            position: fixed;
+            z-index: 10;
+            pointer-events: none; /* Let clicks pass through to 3D */
+            width: 100%;
+            height: 100%;
+            color: #ECECEC;
+        }
+
+        .hud-interactive {
+            pointer-events: auto;
+        }
+
+        /* Loading Screen */
+        #loader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 1s ease;
+        }
+
+        .loader-bar {
+            width: 200px;
+            height: 2px;
+            background: #333;
+            margin-top: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .loader-progress {
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 100%;
+            width: 0%;
+            background: #D4AF37;
+            transition: width 0.5s ease;
+        }
+
+        /* Scanline effect for "Engineered" feel */
+        .scanlines {
+            background: linear-gradient(
+                to bottom,
+                rgba(255,255,255,0),
+                rgba(255,255,255,0) 50%,
+                rgba(0,0,0,0.1) 50%,
+                rgba(0,0,0,0.1)
+            );
+            background-size: 100% 4px;
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            pointer-events: none;
+            z-index: 5;
+            opacity: 0.3;
+        }
+
+        .vignette {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            box-shadow: inset 0 0 150px rgba(0,0,0,0.9);
+            pointer-events: none;
+            z-index: 6;
+        }
+
+        /* Typography */
+        .text-gold { color: #D4AF37; }
+        .font-cinzel { font-family: 'Cinzel', serif; }
+        
+        /* Custom Scrollbar logic simulation */
+        .scroll-indicator {
+            position: absolute;
+            right: 30px;
+            top: 50%;
+            transform: translateY(-50%);
+            height: 200px;
+            width: 2px;
+            background: rgba(255,255,255,0.1);
+        }
+        
+        .scroll-thumb {
+            width: 4px;
+            height: 20px;
+            background: #D4AF37;
+            position: absolute;
+            left: -1px;
+            top: 0;
+            box-shadow: 0 0 10px #D4AF37;
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- Loading System -->
+    <div id="loader">
+        <div class="font-cinzel text-3xl tracking-[0.5em] text-gold mb-4">UNYAZI ENGINE</div>
+        <div class="font-mono text-xs text-gray-500">INITIALIZING VIRTUAL ENVIRONMENT...</div>
+        <div class="loader-bar">
+            <div class="loader-progress" id="progress-bar"></div>
+        </div>
+        <button id="start-btn" class="mt-8 px-8 py-3 border border-gold text-gold font-mono text-xs uppercase tracking-widest hover:bg-gold hover:text-black transition-colors opacity-0 pointer-events-none hud-interactive">
+            Enter The Void
+        </button>
+    </div>
+
+    <!-- 3D Container -->
+    <div id="canvas-container"></div>
+    
+    <!-- VFX Overlays -->
+    <div class="scanlines"></div>
+    <div class="vignette"></div>
+
+    <!-- HUD / UI Layer -->
+    <div class="hud-layer p-8 flex flex-col justify-between">
+        
+        <!-- Header -->
+        <header class="flex justify-between items-start">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 border border-gold/30 rounded-full flex items-center justify-center animate-[spin_10s_linear_infinite]">
+                    <i data-lucide="aperture" class="w-5 h-5 text-gold"></i>
+                </div>
+                <div>
+                    <h1 class="font-cinzel font-bold text-xl tracking-widest text-white">UNYAZI</h1>
+                    <div class="text-[10px] font-mono text-gold/70 tracking-widest">SYSTEM ONLINE // <span id="time-display">00:00:00</span></div>
+                </div>
+            </div>
+
+            <nav class="hidden md:flex gap-8 font-mono text-xs tracking-widest text-white/50">
+                <div class="hover:text-gold cursor-pointer transition-colors hud-interactive" onclick="moveToSection(0)">01. ORIGIN</div>
+                <div class="hover:text-gold cursor-pointer transition-colors hud-interactive" onclick="moveToSection(1)">02. LIVE</div>
+                <div class="hover:text-gold cursor-pointer transition-colors hud-interactive" onclick="moveToSection(2)">03. ARCHIVE</div>
+                <div class="hover:text-gold cursor-pointer transition-colors hud-interactive" onclick="moveToSection(3)">04. ARTIFACTS</div>
+            </nav>
+
+            <div class="hud-interactive cursor-pointer group">
+                <div class="relative">
+                    <i data-lucide="shopping-bag" class="w-6 h-6 text-white group-hover:text-gold transition-colors"></i>
+                    <span class="absolute -top-1 -right-1 w-3 h-3 bg-red-600 rounded-full text-[8px] flex items-center justify-center">0</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Room Indicator (Bottom Left) -->
+        <div class="absolute bottom-10 left-10">
+            <div class="text-gold font-mono text-xs mb-1">CURRENT SECTOR</div>
+            <div class="text-3xl font-cinzel text-white" id="room-name">THE ORIGIN</div>
+            <div class="w-12 h-1 bg-gold mt-2"></div>
+        </div>
+
+        <!-- Scroll Indicator (Right) -->
+        <div class="scroll-indicator">
+            <div class="scroll-thumb" id="scroll-thumb"></div>
+        </div>
+
+        <!-- Interaction Hint -->
+        <div class="absolute bottom-10 left-1/2 -translate-x-1/2 text-center opacity-50 animate-pulse">
+            <div class="text-[10px] font-mono uppercase tracking-widest mb-2">Scroll to Navigate</div>
+            <i data-lucide="chevrons-down" class="w-4 h-4 mx-auto"></i>
+        </div>
+
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        // --- 1. SYSTEM CONFIGURATION ---
+        const config = {
+            scrollSpeed: 0.05,
+            cameraSpeed: 0.08,
+            maxZ: 120, // Length of the gallery
+            colors: {
+                bg: 0x050505,
+                gold: 0xD4AF37,
+                clay: 0xC05621,
+                light: 0xffffff
+            }
+        };
+
+        // --- 2. THREE.JS SETUP ---
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(config.colors.bg);
+        scene.fog = new THREE.FogExp2(config.colors.bg, 0.035); // Atmospheric fog
+
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 1.6, 5); // Eye level
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        container.appendChild(renderer.domElement);
+
+        // --- 3. TEXTURE GENERATORS (Engineered Art) ---
+        // Generates a beadwork texture programmatically
+        function createBeadTexture(primaryColor, secondaryColor) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+
+            // Background
+            ctx.fillStyle = '#1a1a1a';
+            ctx.fillRect(0, 0, 512, 512);
+
+            // Pattern
+            const rows = 20;
+            const cols = 20;
+            const radius = 10;
+            
+            for(let i=0; i<rows; i++) {
+                for(let j=0; j<cols; j++) {
+                    const x = (j / cols) * 512 + 12;
+                    const y = (i / rows) * 512 + 12;
+                    
+                    ctx.beginPath();
+                    ctx.arc(x, y, radius, 0, Math.PI * 2);
+                    
+                    // Geometric Pattern Logic
+                    if ((i + j) % 2 === 0) {
+                        ctx.fillStyle = primaryColor;
+                    } else {
+                        ctx.fillStyle = secondaryColor;
+                    }
+                    
+                    ctx.fill();
+                    
+                    // Shine effect
+                    ctx.beginPath();
+                    ctx.arc(x - 3, y - 3, radius/3, 0, Math.PI * 2);
+                    ctx.fillStyle = 'rgba(255,255,255,0.4)';
+                    ctx.fill();
+                }
+            }
+
+            const texture = new THREE.CanvasTexture(canvas);
+            texture.wrapS = THREE.RepeatWrapping;
+            texture.wrapT = THREE.RepeatWrapping;
+            texture.repeat.set(4, 4);
+            return texture;
+        }
+
+        const floorTexture = createBeadTexture('#D4AF37', '#8B0000');
+        const wallTexture = createBeadTexture('#333333', '#111111');
+
+        // --- 4. ENVIRONMENT CONSTRUCTION ---
+
+        // Floor
+        const floorGeo = new THREE.PlaneGeometry(20, 300);
+        const floorMat = new THREE.MeshStandardMaterial({ 
+            map: floorTexture,
+            roughness: 0.4,
+            metalness: 0.6,
+            bumpMap: floorTexture,
+            bumpScale: 0.1
+        });
+        const floor = new THREE.Mesh(floorGeo, floorMat);
+        floor.rotation.x = -Math.PI / 2;
+        floor.position.z = -50;
+        floor.receiveShadow = true;
+        scene.add(floor);
+
+        // Ceiling (Reflective Dark Glass)
+        const ceilGeo = new THREE.PlaneGeometry(20, 300);
+        const ceilMat = new THREE.MeshStandardMaterial({ 
+            color: 0x000000,
+            roughness: 0.1,
+            metalness: 0.9
+        });
+        const ceil = new THREE.Mesh(ceilGeo, ceilMat);
+        ceil.rotation.x = Math.PI / 2;
+        ceil.position.y = 8;
+        ceil.position.z = -50;
+        scene.add(ceil);
+
+        // Ambient Particles (Dust/Spirits)
+        const particlesGeo = new THREE.BufferGeometry();
+        const particlesCount = 1500;
+        const posArray = new Float32Array(particlesCount * 3);
+        
+        for(let i=0; i<particlesCount * 3; i++) {
+            posArray[i] = (Math.random() - 0.5) * 30; // x
+            if (i % 3 === 1) posArray[i] = Math.random() * 10; // y
+            if (i % 3 === 2) posArray[i] = (Math.random() - 0.5) * 200; // z
+        }
+        
+        particlesGeo.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+        const particlesMat = new THREE.PointsMaterial({
+            size: 0.05,
+            color: config.colors.gold,
+            transparent: true,
+            opacity: 0.6
+        });
+        const particlesMesh = new THREE.Points(particlesGeo, particlesMat);
+        scene.add(particlesMesh);
+
+        // Lighting
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.1);
+        scene.add(ambientLight);
+
+        // Moving Spotlights attached to camera
+        const camLight = new THREE.PointLight(0xffffff, 0.5, 20);
+        camera.add(camLight);
+        scene.add(camera);
+
+
+        // --- 5. GALLERY CONTENTS (The "Art") ---
+
+        const artObjects = []; // Array to store interactive objects
+
+        function createArtFrame(posZ, posX, imgUrl, title, scale = 1) {
+            const group = new THREE.Group();
+            group.position.set(posX, 2, posZ);
+            
+            // Frame
+            const frameGeo = new THREE.BoxGeometry(3 * scale, 4 * scale, 0.2);
+            const frameMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.2 });
+            const frame = new THREE.Mesh(frameGeo, frameMat);
+            frame.castShadow = true;
+            group.add(frame);
+
+            // Canvas/Image
+            const texLoader = new THREE.TextureLoader();
+            texLoader.load(imgUrl, (tex) => {
+                const aspect = tex.image.width / tex.image.height;
+                // Adjust plane based on aspect ratio approx
+                const canvasGeo = new THREE.PlaneGeometry(2.6 * scale, 3.6 * scale);
+                const canvasMat = new THREE.MeshBasicMaterial({ map: tex });
+                const canvas = new THREE.Mesh(canvasGeo, canvasMat);
+                canvas.position.z = 0.11;
+                group.add(canvas);
+            });
+
+            // Spotlight for this art
+            const spotLight = new THREE.SpotLight(0xffffff, 2, 20, Math.PI/4, 0.5, 1);
+            spotLight.position.set(0, 5, 5);
+            spotLight.target = group;
+            group.add(spotLight);
+            group.userData = { originalY: 2, title: title }; // Store data for interaction
+            
+            scene.add(group);
+            artObjects.push(group);
+            return group;
+        }
+
+        // Section 1: Introduction (Floating Text)
+        // Creating text in Three.js without fonts is tricky, using a texture for simplicity
+        function createTextPlane(text, subtitle, posZ) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 1024;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+            
+            // Transparent background
+            ctx.fillStyle = 'rgba(0,0,0,0.0)';
+            ctx.fillRect(0,0,1024,512);
+            
+            ctx.font = 'bold 80px "Cinzel"';
+            ctx.fillStyle = '#D4AF37';
+            ctx.textAlign = 'center';
+            ctx.fillText(text, 512, 200);
+
+            ctx.font = '40px "Space Grotesk"';
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(subtitle, 512, 280);
+
+            const tex = new THREE.CanvasTexture(canvas);
+            const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide });
+            const geo = new THREE.PlaneGeometry(10, 5);
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.position.set(0, 2.5, posZ);
+            scene.add(mesh);
+        }
+
+        createTextPlane("THE ORIGIN", "Where stories begin", -10);
+
+        // Section 2: Live Stream (Video Element)
+        // Creating a dummy video element for texture
+        const video = document.createElement('video');
+        video.src = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4"; // Reliable standard sample
+        video.crossOrigin = "anonymous";
+        video.loop = true;
+        video.muted = true;
+        video.playsInline = true;
+        video.play().catch(e => {
+            console.warn("Video autoplay failed (policy or source):", e);
+        });
+        
+        const videoTex = new THREE.VideoTexture(video);
+        const videoGeo = new THREE.PlaneGeometry(16, 9);
+        const videoMat = new THREE.MeshBasicMaterial({ map: videoTex });
+        const videoScreen = new THREE.Mesh(videoGeo, videoMat);
+        videoScreen.position.set(0, 3, -40);
+        scene.add(videoScreen);
+
+        // Screen Frame
+        const screenFrame = new THREE.Mesh(
+            new THREE.BoxGeometry(16.5, 9.5, 0.5),
+            new THREE.MeshStandardMaterial({ color: 0x222222, metalness: 0.8, roughness: 0.2 })
+        );
+        screenFrame.position.copy(videoScreen.position);
+        screenFrame.position.z -= 0.3;
+        scene.add(screenFrame);
+
+        createTextPlane("LIVE TRANSMISSION", "The Weaver is Online", -32);
+
+        // Section 3: Archive (Gallery Hall)
+        createArtFrame(-70, -4, "https://images.unsplash.com/photo-1617066896894-3d9646452243?q=80&w=800", "Vessel 01");
+        createArtFrame(-75, 4, "https://images.unsplash.com/photo-1572947650440-e8a97ef053b1?q=80&w=800", "Ancestral Gaze");
+        createArtFrame(-85, -4, "https://images.unsplash.com/photo-1628151016462-8e7c13a26a31?q=80&w=800", "Lion's Breath");
+        
+        // Section 4: Artifacts (Floating 3D Prisms)
+        for(let i=0; i<5; i++) {
+            const geo = new THREE.IcosahedronGeometry(0.8, 0);
+            const mat = new THREE.MeshStandardMaterial({ 
+                color: config.colors.clay, 
+                wireframe: true,
+                emissive: config.colors.clay,
+                emissiveIntensity: 0.2
+            });
+            const artifact = new THREE.Mesh(geo, mat);
+            artifact.position.set(
+                (Math.random() - 0.5) * 8, 
+                Math.random() * 2 + 1, 
+                -100 - (i*5)
+            );
+            artifact.userData = { rotator: Math.random() * 0.02, type: "artifact" };
+            scene.add(artifact);
+            artObjects.push(artifact);
+        }
+        
+        createTextPlane("THE COLLECTION", "Fragments of History", -100);
+
+
+        // --- 6. CONTROLS & ANIMATION ENGINE ---
+
+        let scrollY = 0;
+        let targetZ = 0;
+        const totalDepth = 120; // How deep the level goes
+        
+        // Input Handling
+        window.addEventListener('wheel', (e) => {
+            scrollY += e.deltaY * config.scrollSpeed;
+            scrollY = Math.max(0, Math.min(scrollY, totalDepth));
+            
+            // Update UI Scroll Thumb
+            const pct = scrollY / totalDepth;
+            const thumb = document.getElementById('scroll-thumb');
+            const trackHeight = 200; // css height
+            thumb.style.top = `${pct * (trackHeight - 20)}px`;
+
+            // Update Section Name
+            const title = document.getElementById('room-name');
+            if(pct < 0.2) title.innerText = "THE ORIGIN";
+            else if(pct < 0.5) title.innerText = "LIVE SIGNAL";
+            else if(pct < 0.8) title.innerText = "ARCHIVES";
+            else title.innerText = "ARTIFACTS";
+        });
+
+        // Mouse Interaction (Raycaster)
+        const raycaster = new THREE.Raycaster();
+        const mouse = new THREE.Vector2();
+
+        window.addEventListener('mousemove', (e) => {
+            mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+            
+            // Subtle camera parallax
+            gsap.to(camera.rotation, {
+                y: mouse.x * 0.05,
+                x: mouse.y * 0.05,
+                duration: 1
+            });
+        });
+
+        window.addEventListener('click', (e) => {
+             // Raycast on click
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(artObjects, true); // Recursive for groups
+            
+            if(intersects.length > 0) {
+                // Find parent group
+                let obj = intersects[0].object;
+                while(obj.parent && !obj.userData.title) {
+                    obj = obj.parent;
+                }
+                
+                if(obj.userData.title) {
+                    // console.log("Clicked:", obj.userData.title);
+                    // Add cart logic here
+                    const cartCount = document.querySelector('.bg-red-600');
+                    cartCount.innerText = parseInt(cartCount.innerText) + 1;
+                    
+                    // Visual feedback
+                    gsap.to(obj.scale, { x: 1.2, y: 1.2, z: 1.2, duration: 0.1, yoyo: true, repeat: 1 });
+                }
+            }
+        });
+
+        function moveToSection(idx) {
+            // idx 0 to 3
+            const points = [0, 40, 75, 110];
+            scrollY = points[idx];
+            // Trigger animation in loop
+        }
+
+        // --- 7. RENDER LOOP ---
+
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const delta = clock.getDelta();
+            const time = clock.getElapsedTime();
+
+            // Smooth Camera Movement based on Scroll
+            targetZ = -scrollY;
+            camera.position.z += (targetZ - camera.position.z) * config.cameraSpeed;
+
+            // Animate Particles
+            const positions = particlesMesh.geometry.attributes.position.array;
+            for(let i=0; i<particlesCount; i++) {
+                // Wiggle Z
+                positions[i*3 + 2] += Math.sin(time + positions[i*3]) * 0.02;
+            }
+            particlesMesh.geometry.attributes.position.needsUpdate = true;
+
+            // Animate Art Objects (Hover/Rotate)
+            artObjects.forEach(obj => {
+                if(obj.userData.type === 'artifact') {
+                    // Rotate artifacts
+                    obj.rotation.x += obj.userData.rotator;
+                    obj.rotation.y += obj.userData.rotator;
+                } else {
+                    // Floating frames
+                    obj.position.y = obj.userData.originalY + Math.sin(time + obj.position.x) * 0.1;
+                }
+            });
+
+            // Update HUD Time
+            const date = new Date();
+            document.getElementById('time-display').innerText = date.toLocaleTimeString();
+
+            renderer.render(scene, camera);
+        }
+
+        // --- 8. INITIALIZATION ---
+        
+        // Simulating Asset Loading
+        const progressBar = document.getElementById('progress-bar');
+        const startBtn = document.getElementById('start-btn');
+        let loadProgress = 0;
+
+        const loadInterval = setInterval(() => {
+            loadProgress += 2;
+            progressBar.style.width = `${loadProgress}%`;
+            
+            if(loadProgress >= 100) {
+                clearInterval(loadInterval);
+                startBtn.style.opacity = '1';
+                startBtn.style.pointerEvents = 'auto';
+            }
+        }, 30);
+
+        startBtn.addEventListener('click', () => {
+            const loader = document.getElementById('loader');
+            loader.style.opacity = '0';
+            setTimeout(() => {
+                loader.style.display = 'none';
+            }, 1000);
+            
+            animate();
+        });
+
+        // Resize Handler
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+    </script>
+</body>
+</html>

@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unyazi Designs | Timeless Stories</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Work+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'unyazi-red': '#8B0000',
+                        'unyazi-gold': '#D4AF37',
+                        'unyazi-black': '#121212',
+                        'unyazi-cream': '#F5F5DC',
+                        'bead-blue': '#4682B4',
+                        'clay': '#C05621',
+                    },
+                    fontFamily: {
+                        'serif': ['Cinzel', 'serif'],
+                        'sans': ['Work Sans', 'sans-serif'],
+                    },
+                    backgroundImage: {
+                        'bead-pattern': "radial-gradient(#D4AF37 2px, transparent 2.5px), radial-gradient(#8B0000 2px, transparent 2.5px)",
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Immersive Reset */
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            overflow: hidden; /* Prevent default scroll, we control it */
+            background-color: #121212;
+            color: #F5F5DC;
+        }
+
+        /* The Horizontal Track (The "Walk") */
+        .gallery-track {
+            display: flex;
+            height: 100vh;
+            width: 100vw;
+            overflow-x: auto;
+            overflow-y: hidden;
+            scroll-snap-type: x mandatory;
+            scroll-behavior: smooth;
+        }
+
+        /* Individual Rooms */
+        .gallery-room {
+            flex: 0 0 100vw;
+            height: 100vh;
+            scroll-snap-align: start;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        /* Custom Scrollbar hide */
+        .gallery-track::-webkit-scrollbar {
+            display: none;
+        }
+        .gallery-track {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Beadwork Background Pattern */
+        .bg-beads {
+            background-color: #121212;
+            background-image: radial-gradient(#C05621 1.5px, transparent 1.5px), radial-gradient(#D4AF37 1.5px, transparent 1.5px);
+            background-size: 20px 20px;
+            background-position: 0 0, 10px 10px;
+            opacity: 0.1;
+        }
+
+        /* Spotlight Effect */
+        .spotlight {
+            background: radial-gradient(circle at center, rgba(255,255,255,0.15) 0%, rgba(0,0,0,0.8) 70%);
+        }
+
+        /* Frame Effect */
+        .art-frame {
+            box-shadow: 
+                inset 0 0 20px #000,
+                0 0 0 10px #3E2723,
+                0 0 0 12px #D4AF37,
+                0 20px 50px rgba(0,0,0,0.8);
+            transform-style: preserve-3d;
+            transition: transform 0.5s ease;
+        }
+        
+        .art-frame:hover {
+            transform: scale(1.02) translateY(-5px);
+        }
+
+        /* Entrance Overlay */
+        #entrance-curtain {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #121212;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 1.5s cubic-bezier(0.77, 0, 0.175, 1);
+        }
+        
+        .slide-up {
+            transform: translateY(-100%);
+        }
+
+        /* Navigation Dots */
+        .nav-dot {
+            transition: all 0.3s ease;
+        }
+        .nav-dot.active {
+            background-color: #D4AF37;
+            transform: scale(1.5);
+        }
+
+        /* Bead Border Animation */
+        @keyframes bead-flow {
+            0% { background-position: 0 0; }
+            100% { background-position: 50px 0; }
+        }
+        .bead-border-top {
+            height: 8px;
+            background: repeating-linear-gradient(90deg, #8B0000, #8B0000 10px, #D4AF37 10px, #D4AF37 20px, #4682B4 20px, #4682B4 30px);
+            width: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 50;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Enter Experience Overlay -->
+    <div id="entrance-curtain">
+        <div class="text-center relative z-10 px-6">
+            <div class="mb-6 mx-auto w-24 h-24 border-4 border-unyazi-gold rounded-full flex items-center justify-center animate-pulse">
+                <i data-lucide="gem" class="w-12 h-12 text-unyazi-gold"></i>
+            </div>
+            <h1 class="font-serif text-5xl md:text-7xl text-unyazi-gold mb-4 tracking-widest">UNYAZI</h1>
+            <p class="font-sans text-unyazi-cream/60 text-lg md:text-xl tracking-[0.3em] uppercase mb-12">Designs & Timeless Stories</p>
+            <button onclick="enterGallery()" class="group relative px-10 py-4 border border-unyazi-gold text-unyazi-gold hover:bg-unyazi-gold hover:text-unyazi-black transition-all duration-500 uppercase tracking-widest font-bold text-sm">
+                <span class="relative z-10">Enter Gallery</span>
+                <div class="absolute inset-0 h-full w-full bg-unyazi-gold transform scale-x-0 group-hover:scale-x-100 transition-transform origin-left duration-500 -z-0"></div>
+            </button>
+            <p class="mt-8 text-xs text-white/30 font-sans">Best experienced with sound on</p>
+        </div>
+        <!-- Decorative Background Pattern -->
+        <div class="absolute inset-0 bg-beads opacity-20 z-0"></div>
+    </div>
+
+    <!-- Fixed UI Elements (Logo & Nav) -->
+    <div class="bead-border-top"></div>
+    
+    <nav class="fixed top-6 left-6 z-40 mix-blend-difference text-white">
+        <div class="flex items-center gap-2 cursor-pointer opacity-0 transition-opacity duration-1000 delay-500" id="fixed-logo" onclick="scrollToRoom(0)">
+            <i data-lucide="gem" class="w-6 h-6 text-unyazi-gold"></i>
+            <span class="font-serif font-bold tracking-widest">UNYAZI</span>
+        </div>
+    </nav>
+
+    <div class="fixed bottom-8 left-1/2 -translate-x-1/2 z-40 flex gap-4 opacity-0 transition-opacity duration-1000 delay-500" id="nav-dots">
+        <button onclick="scrollToRoom(0)" class="nav-dot w-3 h-3 rounded-full border border-unyazi-gold/50 bg-transparent" aria-label="Foyer"></button>
+        <button onclick="scrollToRoom(1)" class="nav-dot w-3 h-3 rounded-full border border-unyazi-gold/50 bg-transparent" aria-label="Cinema"></button>
+        <button onclick="scrollToRoom(2)" class="nav-dot w-3 h-3 rounded-full border border-unyazi-gold/50 bg-transparent" aria-label="Archive"></button>
+        <button onclick="scrollToRoom(3)" class="nav-dot w-3 h-3 rounded-full border border-unyazi-gold/50 bg-transparent" aria-label="Shop"></button>
+    </div>
+
+    <div class="fixed top-6 right-6 z-40 mix-blend-difference text-white opacity-0 transition-opacity duration-1000 delay-500" id="cart-icon">
+        <button class="flex items-center gap-2 hover:text-unyazi-gold transition-colors">
+            <span class="text-xs uppercase tracking-widest hidden md:inline">Collection</span>
+            <i data-lucide="shopping-bag" class="w-6 h-6"></i>
+        </button>
+    </div>
+
+    <!-- MAIN GALLERY TRACK -->
+    <div class="gallery-track" id="gallery-track">
+
+        <!-- ROOM 1: THE FOYER -->
+        <section class="gallery-room bg-unyazi-black relative">
+            <div class="absolute inset-0 bg-beads"></div>
+            <div class="absolute inset-0 spotlight"></div>
+            
+            <div class="max-w-6xl mx-auto px-6 grid grid-cols-1 md:grid-cols-12 gap-12 items-center relative z-10">
+                <div class="md:col-span-5 text-left">
+                    <div class="inline-block border-b-2 border-unyazi-red pb-2 mb-6">
+                        <span class="text-unyazi-gold font-serif italic text-lg">Curator's Note</span>
+                    </div>
+                    <h2 class="text-5xl md:text-7xl font-serif text-unyazi-cream mb-8 leading-tight">
+                        African <br/>
+                        <span class="text-transparent bg-clip-text bg-gradient-to-r from-unyazi-gold to-clay">Beadwork</span> <br/>
+                        Tapestry
+                    </h2>
+                    <p class="text-white/70 text-lg leading-relaxed mb-10 max-w-md font-sans font-light">
+                        Walk through our digital halls. Here, every thread tells a story, and every bead holds a memory. We are Unyazi—the lightning that illuminates culture.
+                    </p>
+                    <div class="flex items-center gap-4 text-sm tracking-widest uppercase text-unyazi-gold/80 animate-bounce">
+                        <span>Begin the Tour</span>
+                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                
+                <div class="md:col-span-7 relative hidden md:block">
+                    <!-- 3D Layered Image Effect -->
+                    <div class="relative w-full aspect-[4/5] max-w-md mx-auto">
+                        <div class="absolute top-4 -right-4 w-full h-full border-2 border-unyazi-gold/30 z-0"></div>
+                        <img src="https://images.unsplash.com/photo-1590736969955-71cc94801759?q=80&w=1000&auto=format&fit=crop" class="relative z-10 w-full h-full object-cover shadow-2xl grayscale hover:grayscale-0 transition-all duration-1000 ease-in-out art-frame" alt="Tapestry Art">
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ROOM 2: THE CINEMA (Live) -->
+        <section class="gallery-room bg-black relative">
+            <div class="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/dark-matter.png')] opacity-30"></div>
+            
+            <div class="container mx-auto px-6 relative z-10 w-full max-w-7xl h-full flex flex-col justify-center">
+                <div class="flex justify-between items-end mb-8 px-2">
+                    <div>
+                        <div class="flex items-center gap-2 mb-2 text-unyazi-red">
+                            <span class="w-2 h-2 bg-unyazi-red rounded-full animate-ping"></span>
+                            <span class="uppercase tracking-widest text-xs font-bold">Live Transmission</span>
+                        </div>
+                        <h2 class="font-serif text-4xl text-white">The Gathering Space</h2>
+                    </div>
+                    <div class="hidden md:flex gap-4 text-white/50 text-sm">
+                        <span><i data-lucide="eye" class="inline w-4 h-4 mr-1"></i> 342 Viewing</span>
+                        <span><i data-lucide="clock" class="inline w-4 h-4 mr-1"></i> 14:20 Stream Time</span>
+                    </div>
+                </div>
+
+                <!-- Cinema Screen -->
+                <div class="w-full aspect-video bg-gray-900 shadow-[0_0_100px_rgba(192,86,33,0.15)] relative group border-t-4 border-b-4 border-black overflow-hidden">
+                     <img src="https://images.unsplash.com/photo-1544211075-842eb55b11eb?q=80&w=1600&auto=format&fit=crop" class="w-full h-full object-cover opacity-70 group-hover:opacity-50 transition-opacity duration-500" alt="Live Stream">
+                     
+                     <div class="absolute inset-0 flex items-center justify-center">
+                        <button class="w-24 h-24 rounded-full border border-white/30 flex items-center justify-center backdrop-blur-sm hover:bg-unyazi-red/80 hover:border-transparent transition-all duration-300 group-hover:scale-110">
+                            <i data-lucide="play" class="w-8 h-8 text-white ml-1"></i>
+                        </button>
+                     </div>
+
+                     <div class="absolute bottom-0 left-0 w-full p-6 bg-gradient-to-t from-black via-black/80 to-transparent translate-y-full group-hover:translate-y-0 transition-transform duration-300">
+                         <h3 class="text-xl font-serif text-white">Weaving the Narrative: Episode 4</h3>
+                         <p class="text-white/60 text-sm">Join us as we discuss the symbolism in Zulu beadwork colors.</p>
+                     </div>
+                </div>
+
+                <!-- Chat Overlay (Bottom Right) -->
+                <div class="absolute bottom-10 right-10 w-80 h-48 bg-black/80 backdrop-blur-md border border-white/10 p-4 hidden lg:flex flex-col rounded-sm">
+                    <div class="text-xs text-unyazi-gold uppercase tracking-widest mb-2 border-b border-white/10 pb-1">Tribe Chat</div>
+                    <div class="flex-1 overflow-y-auto space-y-2 text-xs font-mono text-white/70 no-scrollbar">
+                        <p><span class="text-bead-blue">Sarah:</span> The patterns are mesmerizing.</p>
+                        <p><span class="text-clay">Kofi:</span> Is this the traditional method?</p>
+                        <p><span class="text-unyazi-gold">Unyazi_Host:</span> Yes Kofi, 100% authentic.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ROOM 3: HALL OF MEMORY (Archives) -->
+        <section class="gallery-room bg-[#1A1A1A] relative">
+            <div class="absolute inset-0 bg-beads opacity-5"></div>
+            
+            <div class="h-full w-full flex flex-col justify-center">
+                <div class="text-center mb-12">
+                    <h2 class="font-serif text-3xl md:text-5xl text-unyazi-cream">Hall of Memory</h2>
+                    <p class="text-white/40 font-serif italic mt-2">Timeless Stories Preserved</p>
+                </div>
+
+                <div class="flex overflow-x-auto gap-12 px-12 md:px-32 pb-12 w-full no-scrollbar items-center h-[50vh]">
+                    <!-- Archive Piece 1 -->
+                    <div class="flex-shrink-0 w-72 md:w-96 group perspective">
+                        <div class="art-frame bg-gray-800 aspect-[3/4] relative overflow-hidden mb-6">
+                            <img src="https://images.unsplash.com/photo-1531123897727-8f129e1688ce?q=80&w=800&auto=format&fit=crop" class="w-full h-full object-cover" alt="Archive 1">
+                            <div class="absolute inset-0 bg-black/60 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                                <span class="uppercase tracking-widest text-white text-xs border border-white px-4 py-2">Replay</span>
+                            </div>
+                        </div>
+                        <div class="text-center opacity-60 group-hover:opacity-100 transition-opacity">
+                            <h3 class="font-serif text-unyazi-gold text-lg">The Matriarch</h3>
+                            <p class="text-xs text-white uppercase tracking-wider">Streamed Oct 2023</p>
+                        </div>
+                    </div>
+
+                    <!-- Archive Piece 2 -->
+                    <div class="flex-shrink-0 w-72 md:w-96 group perspective">
+                        <div class="art-frame bg-gray-800 aspect-[3/4] relative overflow-hidden mb-6">
+                            <img src="https://images.unsplash.com/photo-1628151016462-8e7c13a26a31?q=80&w=800&auto=format&fit=crop" class="w-full h-full object-cover" alt="Archive 2">
+                            <div class="absolute inset-0 bg-black/60 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                                <span class="uppercase tracking-widest text-white text-xs border border-white px-4 py-2">Replay</span>
+                            </div>
+                        </div>
+                        <div class="text-center opacity-60 group-hover:opacity-100 transition-opacity">
+                            <h3 class="font-serif text-unyazi-gold text-lg">Golden Savannah</h3>
+                            <p class="text-xs text-white uppercase tracking-wider">Streamed Nov 2023</p>
+                        </div>
+                    </div>
+
+                    <!-- Archive Piece 3 -->
+                    <div class="flex-shrink-0 w-72 md:w-96 group perspective">
+                        <div class="art-frame bg-gray-800 aspect-[3/4] relative overflow-hidden mb-6">
+                            <img src="https://images.unsplash.com/photo-1606103920295-9a091573f160?q=80&w=800&auto=format&fit=crop" class="w-full h-full object-cover" alt="Archive 3">
+                            <div class="absolute inset-0 bg-black/60 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                                <span class="uppercase tracking-widest text-white text-xs border border-white px-4 py-2">Replay</span>
+                            </div>
+                        </div>
+                        <div class="text-center opacity-60 group-hover:opacity-100 transition-opacity">
+                            <h3 class="font-serif text-unyazi-gold text-lg">Textile Origins</h3>
+                            <p class="text-xs text-white uppercase tracking-wider">Streamed Dec 2023</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ROOM 4: THE GIFT SHOP (Marketplace) -->
+        <section class="gallery-room bg-unyazi-cream text-unyazi-black relative">
+            <div class="absolute inset-0 pattern-dots opacity-10"></div>
+            
+            <div class="container mx-auto px-6 h-full flex flex-col justify-center">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-12 h-3/4">
+                    <!-- Shop Intro -->
+                    <div class="flex flex-col justify-center items-start lg:pr-12">
+                        <h2 class="font-serif text-5xl md:text-6xl text-unyazi-black mb-6">The Collection</h2>
+                        <p class="font-sans text-lg text-unyazi-black/70 mb-8 leading-relaxed">
+                            Own a piece of the story. Authentic beadwork and prints from our latest sessions.
+                        </p>
+                        <button class="bg-unyazi-black text-white px-8 py-3 uppercase tracking-widest hover:bg-clay transition-colors flex items-center gap-4">
+                            View Full Catalog <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+
+                    <!-- Product Showcase (Scrollable vertically within the room) -->
+                    <div class="lg:col-span-2 overflow-y-auto no-scrollbar pr-4 grid grid-cols-1 md:grid-cols-2 gap-8 h-full pb-20 pt-10">
+                        
+                        <!-- Product Card 1 -->
+                        <div class="bg-white p-4 shadow-xl hover:shadow-2xl transition-shadow cursor-pointer group">
+                            <div class="aspect-square bg-gray-100 mb-4 overflow-hidden">
+                                <img src="https://images.unsplash.com/photo-1617066896894-3d9646452243?q=80&w=800&auto=format&fit=crop" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" alt="Vase">
+                            </div>
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <h3 class="font-serif font-bold text-lg">Serengeti Vessel</h3>
+                                    <p class="text-xs uppercase text-gray-500 tracking-wider">Clay & Pigment</p>
+                                </div>
+                                <span class="font-serif font-bold">$120</span>
+                            </div>
+                            <button class="w-full mt-4 border border-black py-2 uppercase text-xs font-bold hover:bg-black hover:text-white transition-colors">Add to Cart</button>
+                        </div>
+
+                        <!-- Product Card 2 -->
+                        <div class="bg-white p-4 shadow-xl hover:shadow-2xl transition-shadow cursor-pointer group">
+                            <div class="aspect-square bg-gray-100 mb-4 overflow-hidden">
+                                <img src="https://images.unsplash.com/photo-1572947650440-e8a97ef053b1?q=80&w=800&auto=format&fit=crop" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" alt="Painting">
+                            </div>
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <h3 class="font-serif font-bold text-lg">Ancestral Gaze</h3>
+                                    <p class="text-xs uppercase text-gray-500 tracking-wider">Original Acrylic</p>
+                                </div>
+                                <span class="font-serif font-bold">$450</span>
+                            </div>
+                            <button class="w-full mt-4 border border-black py-2 uppercase text-xs font-bold hover:bg-black hover:text-white transition-colors">Add to Cart</button>
+                        </div>
+
+                         <!-- Product Card 3 -->
+                         <div class="bg-white p-4 shadow-xl hover:shadow-2xl transition-shadow cursor-pointer group">
+                            <div class="aspect-square bg-gray-100 mb-4 overflow-hidden">
+                                <img src="https://images.unsplash.com/photo-1628151016462-8e7c13a26a31?q=80&w=800&auto=format&fit=crop" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" alt="Painting">
+                            </div>
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <h3 class="font-serif font-bold text-lg">Lion's Breath</h3>
+                                    <p class="text-xs uppercase text-gray-500 tracking-wider">Oil on Canvas</p>
+                                </div>
+                                <span class="font-serif font-bold">$380</span>
+                            </div>
+                            <button class="w-full mt-4 border border-black py-2 uppercase text-xs font-bold hover:bg-black hover:text-white transition-colors">Add to Cart</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        const track = document.getElementById('gallery-track');
+        const dots = document.querySelectorAll('.nav-dot');
+        const entrance = document.getElementById('entrance-curtain');
+        const fixedUI = [document.getElementById('fixed-logo'), document.getElementById('nav-dots'), document.getElementById('cart-icon')];
+
+        // Entrance Animation
+        function enterGallery() {
+            entrance.classList.add('slide-up');
+            // Show UI elements with delay
+            fixedUI.forEach(el => el.classList.remove('opacity-0'));
+        }
+
+        // Programmatic Scrolling
+        function scrollToRoom(index) {
+            const width = window.innerWidth;
+            track.scrollTo({
+                left: width * index,
+                behavior: 'smooth'
+            });
+        }
+
+        // Active State Tracking for Navigation Dots
+        track.addEventListener('scroll', () => {
+            const width = window.innerWidth;
+            const scrollPos = track.scrollLeft;
+            const currentIndex = Math.round(scrollPos / width);
+
+            dots.forEach((dot, index) => {
+                if (index === currentIndex) {
+                    dot.classList.add('active');
+                    dot.style.backgroundColor = currentIndex === 3 ? '#121212' : '#D4AF37'; // Dark dot for light room
+                    dot.style.borderColor = currentIndex === 3 ? '#121212' : '#D4AF37';
+                } else {
+                    dot.classList.remove('active');
+                    dot.style.backgroundColor = 'transparent';
+                    dot.style.borderColor = currentIndex === 3 ? 'rgba(0,0,0,0.5)' : 'rgba(212, 175, 55, 0.5)';
+                }
+            });
+            
+            // Adjust Logo/Cart color for the last room (Light background)
+            const logo = document.getElementById('fixed-logo');
+            const cart = document.getElementById('cart-icon');
+            
+            // Mix-blend-difference handles most color shifts, but explicit logic is safer for complex backgrounds
+        });
+
+        // Initialize first dot
+        dots[0].classList.add('active');
+        
+        // Mouse Wheel Horizontal Scroll Support
+        track.addEventListener("wheel", (evt) => {
+            evt.preventDefault();
+            track.scrollLeft += evt.deltaY + evt.deltaX;
+        });
+
+    </script>
+</body>
+</html>
